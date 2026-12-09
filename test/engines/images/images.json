@@ -1,0 +1,48 @@
+[
+  {
+    "engine": "jsc",
+    "tag": "safari-10.0",
+    "platforms": ["amd64", "arm64"],
+    "args": { "WEBKIT_TAG": "Safari-602.1.50", "BASE_IMAGE": "ubuntu:16.04" }
+  },
+  {
+    "engine": "jsc",
+    "tag": "safari-10.1",
+    "platforms": ["amd64", "arm64"],
+    "args": { "WEBKIT_TAG": "Safari-603.1.30", "BASE_IMAGE": "ubuntu:16.04" }
+  },
+  {
+    "engine": "jsc",
+    "tag": "safari-12.0",
+    "platforms": ["amd64", "arm64"],
+    "args": { "WEBKIT_TAG": "Safari-606.1.36", "BASE_IMAGE": "ubuntu:18.04" }
+  },
+  {
+    "engine": "d8",
+    "tag": "9.0",
+    "platforms": ["amd64", "arm64"],
+    "args": {
+      "V8_VERSION": "9.0.259",
+      "SHA256_AMD64": "9a0bfff4597fa4e3df47ce4f8c9b02999231c236c38144a2b1465a4f328322d9",
+      "SHA256_ARM64": "a7ea66bf0e014f826bde1d3e44bfe0de40b34b4c5a445c5fc8a1d14f54d7d676"
+    }
+  },
+  {
+    "engine": "d8",
+    "tag": "9.7",
+    "platforms": ["amd64"],
+    "args": {
+      "V8_VERSION": "9.7.107",
+      "SHA256_AMD64": "46e9c737b5b0867a9d613fee2b088696f6a2d1e85ba4447c1ad4c429e1d04d74"
+    }
+  },
+  {
+    "engine": "jsshell",
+    "tag": "firefox-124",
+    "platforms": ["amd64"],
+    "args": {
+      "FIREFOX_VERSION": "124.0.2",
+      "SHA256_AMD64": "065b5fcabfc9ad16c097117cc405d64f52dc6fc5fd2bb3b193aee9c1cda176d5"
+    }
+  }
+]
