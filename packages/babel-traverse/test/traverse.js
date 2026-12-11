@@ -2,7 +2,7 @@ import { parse } from "@babel/parser";
 import * as t from "@babel/types";
 import { describeNoCITGM } from "$repo-utils";
 
-import traverse from "../lib/index.js";
+import traverse, { NodePath, Scope } from "../lib/index.js";
 
 import { callFromAtBabelPackage } from "./helpers/@babel/fake-babel-package/index.js";
 
@@ -177,6 +177,93 @@ describe("traverse", function () {
     scopes2.forEach(function (p, i) {
       expect(p).not.toBe(scopes[i]);
     });
+  });
+
+  it("reuses scopes across traversals", function () {
+    const ast = parse("function f() { var a; }");
+    const scopes = [];
+    const visitor = {
+      Scopable(path) {
+        scopes.push(path.scope);
+      },
+    };
+    traverse(ast, visitor);
+    const [programScope, fnScope] = scopes;
+    scopes.length = 0;
+    traverse(ast, visitor);
+    expect(scopes[0]).toBe(programScope);
+    expect(scopes[1]).toBe(fnScope);
+  });
+
+  it("new Scope(path) returns the path's scope", function () {
+    const ast = parse("function f(a) {}");
+    let fnPath;
+    traverse(ast, {
+      FunctionDeclaration(path) {
+        fnPath = path;
+      },
+    });
+    const scope = new Scope(fnPath);
+    expect(scope).toBe(fnPath.scope);
+    expect(scope.hasOwnBinding("a")).toBe(true);
+  });
+
+  it("new Scope(path) becomes the scope of a path that has none", function () {
+    const ast = parse("var a;");
+    const programPath = NodePath.get({
+      hub: undefined,
+      parentPath: null,
+      parent: ast,
+      container: ast,
+      key: "program",
+    });
+    const scope = new Scope(programPath);
+    scope.init();
+    let traversedScope;
+    traverse(ast, {
+      Program(path) {
+        traversedScope = path.scope;
+      },
+    });
+    expect(traversedScope).toBe(scope);
+    expect(scope.generateUid("x")).toBe("_x");
+    expect(traversedScope.generateUid("x")).toBe("_x2");
+  });
+
+  it("new Scope(path) replaces a scope from before clearScope", function () {
+    const ast = parse("function f(a) { var b; }");
+    let fnPath;
+    traverse(ast, {
+      FunctionDeclaration(path) {
+        fnPath = path;
+      },
+    });
+    traverse.cache.clearScope();
+    const scope = new Scope(fnPath);
+    scope.init();
+    expect(fnPath.scope).toBe(scope);
+    expect(Object.keys(scope.bindings)).toEqual(["a", "b"]);
+  });
+
+  it("clearScope picks up AST changes made outside traversal", function () {
+    const ast = parse("function f() { var a; }");
+    let fnScope;
+    const visitor = {
+      FunctionDeclaration(path) {
+        fnScope = path.scope;
+      },
+    };
+    traverse(ast, visitor);
+    expect(Object.keys(fnScope.bindings)).toEqual(["a"]);
+
+    // Add `var b;` to the function body without going through a NodePath.
+    ast.program.body[0].body.body.push(
+      t.variableDeclaration("var", [t.variableDeclarator(t.identifier("b"))]),
+    );
+
+    traverse.cache.clearScope();
+    traverse(ast, visitor);
+    expect(Object.keys(fnScope.bindings)).toEqual(["a", "b"]);
   });
 
   describe("path.skip()", function () {

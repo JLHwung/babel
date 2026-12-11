@@ -52,7 +52,7 @@ import {
   sequenceExpression,
 } from "@babel/types";
 import * as t from "@babel/types";
-import { scope as scopeCache } from "../cache.ts";
+import { scopeGeneration } from "../cache.ts";
 import type { ExplodedVisitor, Visitor } from "../types.ts";
 
 export type { BindingKind };
@@ -487,6 +487,8 @@ class Scope {
   block!: t.Pattern | t.Scopable;
 
   inited!: boolean;
+  /** The `scopeGeneration` this scope was created in. */
+  generation!: number;
 
   labels!: Map<string, NodePath<t.LabeledStatement>>;
   bindings!: Record<string, Binding>;
@@ -504,15 +506,16 @@ class Scope {
    */
   constructor(path: NodePath<t.Pattern | t.Scopable>) {
     const { node } = path;
-    const cached = scopeCache.get(node);
-    // Sometimes, a scopable path is placed higher in the AST tree.
-    // In these cases, have to create a new Scope.
-    if (cached?.path === path) {
-      return cached;
+    const own = path.scope;
+    // Reuse the scope this path created earlier, unless its node was replaced
+    // or `traverse.cache.clearScope()` was called since.
+    if (own?.block === node && own.generation === scopeGeneration) {
+      return own;
     }
-    scopeCache.set(node, this);
+    path.scope = this;
 
     this.uid = uid++;
+    this.generation = scopeGeneration;
 
     this.block = node;
     this.path = path;
